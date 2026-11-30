@@ -60,7 +60,11 @@ def compute_distances_two_loops(x_train: torch.Tensor, x_test: torch.Tensor):
     # functions from torch.nn or torch.nn.functional.                        #
     ##########################################################################
     # Replace "pass" statement with your code
-    pass
+    def compute(image_a, image_b):
+        return torch.sum(torch.pow((image_a-image_b), 2))
+    for i in range(num_train):
+        for j in range(num_test):
+            dists[i][j] = compute(x_train[i], x_test[j])
     ##########################################################################
     #                           END OF YOUR CODE                             #
     ##########################################################################
@@ -104,7 +108,9 @@ def compute_distances_one_loop(x_train: torch.Tensor, x_test: torch.Tensor):
     # functions from torch.nn or torch.nn.functional.                        #
     ##########################################################################
     # Replace "pass" statement with your code
-    pass
+    for i in range(num_train):
+        square_dists = torch.pow((x_train[i] - x_test), 2).flatten(1)
+        dists[i] = torch.sum(square_dists, dim = 1)
     ##########################################################################
     #                           END OF YOUR CODE                             #
     ##########################################################################
@@ -156,7 +162,10 @@ def compute_distances_no_loops(x_train: torch.Tensor, x_test: torch.Tensor):
     #       and a matrix multiply.                                           #
     ##########################################################################
     # Replace "pass" statement with your code
-    pass
+    x_train = x_train.unsqueeze(1)
+    x_test = x_test.unsqueeze(0)
+    dists = torch.sum(torch.pow(x_train - x_test,2).flatten(2),dim = 2)
+    
     ##########################################################################
     #                           END OF YOUR CODE                             #
     ##########################################################################
@@ -199,7 +208,9 @@ def predict_labels(dists: torch.Tensor, y_train: torch.Tensor, k: int = 1):
     # HINT: Look up the function torch.topk                                  #
     ##########################################################################
     # Replace "pass" statement with your code
-    pass
+    y_pred_topk = torch.topk(dists, k, dim = 0, largest = False)
+    y_pred_label = y_train[y_pred_topk.indices]
+    y_pred = torch.mode(y_pred_label, dim=0).values
     ##########################################################################
     #                           END OF YOUR CODE                             #
     ##########################################################################
