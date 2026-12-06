@@ -16,7 +16,7 @@ Personal coursework and implementation repository for the University of Michigan
 | Assignment | Topic | Status |
 | :---: | :--- | :---: |
 | **[A1](A1/)** | PyTorch 101 & k-Nearest Neighbor (kNN) Classifier | ✅ Done |
-| **[A2](A2/)** | Linear Classifiers (SVM / Softmax) & Two-Layer Neural Network | ⬜ Todo |
+| **[A2](A2/)** | Linear Classifiers (SVM / Softmax) & Two-Layer Neural Network | 🚧 In Progress |
 | **[A3](A3/)** | Fully-Connected & Convolutional Neural Networks (BatchNorm, Dropout, Optimizers) | ⬜ Todo |
 | **[A4](A4/)** | One-Stage (FCOS) & Two-Stage (Faster R-CNN) Object Detectors | ⬜ Todo |
 | **[A5](A5/)** | RNN / LSTM Image Captioning & Vision Transformers | ⬜ Todo |

@@ -169,7 +169,8 @@ def svm_loss_naive(
                 # at the same time that the loss is being computed.                   #
                 #######################################################################
                 # Replace "pass" statement with your code
-                pass
+                dW[:,j] += X[i]
+                dW[:,y[i]] -= X[i]
                 #######################################################################
                 #                       END OF YOUR CODE                              #
                 #######################################################################
@@ -187,7 +188,7 @@ def svm_loss_naive(
     # and add it to dW. (part 2)                                                #
     #############################################################################
     # Replace "pass" statement with your code
-    pass
+    dW += 2 * reg * W
     #############################################################################
     #                             END OF YOUR CODE                              #
     #############################################################################
@@ -223,7 +224,16 @@ def svm_loss_vectorized(
     # result in loss.                                                           #
     #############################################################################
     # Replace "pass" statement with your code
-    pass
+    num_train = X.shape[0]
+    num_classes = W.shape[1]
+
+    scores = X.mm(W)
+    correct_scores = scores[torch.arange(num_train), y].unsqueeze(1)
+    margins = scores - correct_scores + 1.0
+    margins[torch.arange(num_train), y] = 0.0 #用arange快速赋值整个张量
+    margins = torch.clamp(margins, min=0) #如果小于0，就不计入loss
+    loss = margins.sum() / num_train
+    loss += reg * torch.sum(W * W) #正则化损失
     #############################################################################
     #                             END OF YOUR CODE                              #
     #############################################################################
@@ -238,7 +248,11 @@ def svm_loss_vectorized(
     # loss.                                                                     #
     #############################################################################
     # Replace "pass" statement with your code
-    pass
+    mask = (margins > 0).to(W.dtype) #获取mask的错误项
+    row_sum = mask.sum(dim=1) #正确项的总数
+    mask[torch.arange(num_train), y] = -row_sum #正确项的mask
+    dW = X.t().mm(mask) #X转置以后的形状是(D,N)，mask是（N,C）
+    dW = dW / num_train + 2 * reg * W #和naive版本一样
     #############################################################################
     #                             END OF YOUR CODE                              #
     #############################################################################
@@ -263,7 +277,9 @@ def sample_batch(
     # Hint: Use torch.randint to generate indices.                          #
     #########################################################################
     # Replace "pass" statement with your code
-    pass
+    indices = torch.randint(0, num_train, (batch_size,), device=X.device)
+    X_batch = X[indices]
+    y_batch = y[indices]
     #########################################################################
     #                       END OF YOUR CODE                                #
     #########################################################################
@@ -331,7 +347,7 @@ def train_linear_classifier(
         # Update the weights using the gradient and the learning rate.          #
         #########################################################################
         # Replace "pass" statement with your code
-        pass
+        W -= grad * learning_rate
         #########################################################################
         #                       END OF YOUR CODE                                #
         #########################################################################
@@ -362,7 +378,8 @@ def predict_linear_classifier(W: torch.Tensor, X: torch.Tensor):
     # Implement this method. Store the predicted labels in y_pred.            #
     ###########################################################################
     # Replace "pass" statement with your code
-    pass
+    scores = X.mm(W)
+    y_pred = torch.argmax(scores, dim = 1)
     ###########################################################################
     #                           END OF YOUR CODE                              #
     ###########################################################################
@@ -388,7 +405,8 @@ def svm_get_search_params():
     # TODO:   add your own hyper parameter lists.                             #
     ###########################################################################
     # Replace "pass" statement with your code
-    pass
+    learning_rates = [5e-4, 4e-3, 3e-2, 1e-1] #定义一些学习率
+    regularization_strengths = [1e-4, 1e-3, 1e-2, 1e-1, 1]
     ###########################################################################
     #                           END OF YOUR CODE                              #
     ###########################################################################
@@ -440,7 +458,19 @@ def test_one_param_set(
     # num_iters = 100
 
     # Replace "pass" statement with your code
-    pass
+    X_train = data_dict["X_train"]
+    y_train = data_dict["y_train"]
+    X_val = data_dict["X_val"]
+    y_val = data_dict["y_val"]
+
+    cls.train(X_train, y_train, learning_rate=lr, reg=reg, num_iters=num_iters, verbose=False) # 在训练集上训练模型
+
+    
+    y_train_pred = cls.predict(X_train) # 在训练集和验证集上预测并算准确率
+    train_acc = (y_train_pred == y_train).double().mean().item()
+
+    y_val_pred = cls.predict(X_val)
+    val_acc = (y_val_pred == y_val).double().mean().item()
     ############################################################################
     #                            END OF YOUR CODE                              #
     ############################################################################
