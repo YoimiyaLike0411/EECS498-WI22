@@ -188,7 +188,8 @@ def svm_loss_naive(
     # and add it to dW. (part 2)                                                #
     #############################################################################
     # Replace "pass" statement with your code
-    dW += 2 * reg * W
+    dW /= num_train
+    dW += (2 * reg * W) 
     #############################################################################
     #                             END OF YOUR CODE                              #
     #############################################################################
@@ -517,7 +518,27 @@ def softmax_loss_naive(
     # regularization!                                                           #
     #############################################################################
     # Replace "pass" statement with your code
-    pass
+    num_train = X.shape[0]
+    for i in range(num_train): #这一边是一样的，先算出来结果
+    #    scores = X[i].mm(W) 不能这样写：因为.mm只能用来同一维矩阵相乘，这里因为需要广播所以要写@
+        scores = X[i] @ W
+        answer = y[i]
+        
+        normalized_scores = scores - torch.max(scores) #防止指数过大导致溢出
+        probs = torch.exp(normalized_scores)/torch.sum(torch.exp(normalized_scores))
+        loss -= torch.log(probs[answer])
+        for j in range (W.shape[1]): #就是对于每一个类别遍历
+            if j == y[i]:
+                dW[:,j] += (probs[j] - 1) * X[i]
+            else:
+                dW[:,j] += probs[j] * X[i]
+                
+    loss /= num_train #平均以后加上正则项
+    loss += reg * torch.sum(W * W)
+    
+    dW /= num_train
+    dW += 2 * reg * W
+    
     #############################################################################
     #                          END OF YOUR CODE                                 #
     #############################################################################
@@ -547,7 +568,26 @@ def softmax_loss_vectorized(
     # regularization!                                                           #
     #############################################################################
     # Replace "pass" statement with your code
-    pass
+    num_train = X.shape[0]
+    num_classes = W.shape[1]
+    
+    scores = X @ W
+    #normalized_scores = scores - (torch.max(scores, dim = 1)) 这里应该要keepdim, 这样才能够获得形状是(N,1)的结果，否则只会是（N,)
+    normalized_scores = scores - torch.max(scores, dim = 1, keepdim = True)[0] #max返回的是数值和列号对照的组合，所以只需要数值的话只需要取[0]
+    exp_scores = torch.exp(normalized_scores)
+    prob = exp_scores / exp_scores.sum(dim = 1, keepdim = True)
+    answer = prob.max(dim = 1, keepdim = True)
+    correct_probs = prob[torch.arange(num_train), y]
+    loss = -torch.sum(torch.log(correct_probs)) #这是第一项，还有第二项正则项
+    loss /= num_train
+    loss += reg * torch.sum(W * W) #这里是系数平方和，所以不需要矩阵乘法
+    
+    #prob_after_loss = prob[torch.arange(num_train), y] - 1 错误了，这里想当然了，数据形状都不对了
+    prob[torch.arange(num_train), y] -= 1
+    dW = X.t() @ prob #同样的这里还有正则项的梯度
+    dW /= num_train
+    dW += 2 * reg * W
+    
     #############################################################################
     #                          END OF YOUR CODE                                 #
     #############################################################################
@@ -576,7 +616,8 @@ def softmax_get_search_params():
     # classifier.                                                             #
     ###########################################################################
     # Replace "pass" statement with your code
-    pass
+    learning_rates = [5e-4, 4e-3, 3e-2, 1e-1] #定义一些学习率
+    regularization_strengths = [1e-4, 1e-3, 1e-2, 1e-1, 1] #ok呀依旧是定义一些神秘小数字
     ###########################################################################
     #                           END OF YOUR CODE                              #
     ###########################################################################
