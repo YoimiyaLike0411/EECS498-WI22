@@ -147,7 +147,10 @@ def nn_forward_pass(params: Dict[str, torch.Tensor], X: torch.Tensor):
     # shape (N, C).                                                            #
     ############################################################################
     # Replace "pass" statement with your code
-    pass
+
+    result_layer_1 = X @ W1 + b1
+    hidden = torch.clamp(result_layer_1, min = 0)
+    scores = hidden @ W2 + b2
     ###########################################################################
     #                             END OF YOUR CODE                            #
     ###########################################################################
@@ -212,7 +215,16 @@ def nn_forward_backward(
     # (Check Numeric Stability in http://cs231n.github.io/linear-classify/).   #
     ############################################################################
     # Replace "pass" statement with your code
-    pass
+    
+    #normalized_scores = scores - torch.max(scores, dim = 1, keepdim = True) 老问题，要加上[0]
+    normalized_scores = scores - torch.max(scores, dim = 1, keepdim = True)[0]
+    
+    exp_scores = torch.exp(normalized_scores)
+    probs = exp_scores / torch.sum((exp_scores), dim = 1, keepdim = True)
+    correct_probs = probs[torch.arange(N), y] #嗯为什么这里给了num_train定义成N
+    
+    loss = -torch.mean(torch.log(correct_probs))
+    loss += reg * (torch.sum(W1 * W1) + torch.sum(W2 * W2))
     ###########################################################################
     #                             END OF YOUR CODE                            #
     ###########################################################################
@@ -226,7 +238,17 @@ def nn_forward_backward(
     # tensor of same size                                                     #
     ###########################################################################
     # Replace "pass" statement with your code
-    pass
+    ds = probs.clone() #这里用clone使得修改不影响原先的probs
+    ds[torch.arange(N), y] -= 1
+    ds /= N
+    
+    grads["W2"] = h1.t() @ ds + 2 * reg * W2
+    grads["b2"] = ds.sum(dim = 0)
+    
+    dz1 = (ds @ W2.t()) * (h1 > 0)
+    grads["W1"] = X.t() @ dz1 + 2 * reg * W1
+    grads["b1"] = dz1.sum(dim = 0)
+    
     ###########################################################################
     #                             END OF YOUR CODE                            #
     ###########################################################################
@@ -307,7 +329,8 @@ def nn_train(
         # stored in the grads dictionary defined above.                         #
         #########################################################################
         # Replace "pass" statement with your code
-        pass
+        for k in params:
+            params[k] -= learning_rate * grads[k] #根据梯度更新参数
         #########################################################################
         #                             END OF YOUR CODE                          #
         #########################################################################
@@ -365,7 +388,8 @@ def nn_predict(
     # TODO: Implement this function; it should be VERY simple!                #
     ###########################################################################
     # Replace "pass" statement with your code
-    pass
+    scores = loss_func(params, X)
+    y_pred = torch.argmax(scores, dim=1)
     ###########################################################################
     #                              END OF YOUR CODE                           #
     ###########################################################################
@@ -399,7 +423,10 @@ def nn_get_search_params():
     # classifier.                                                             #
     ###########################################################################
     # Replace "pass" statement with your code
-    pass
+    learning_rates = [5e-1, 1e-1, 5e-1]
+    hidden_sizes = [128, 256]
+    regularization_strengths = [1e-4, 1e-3]
+    learning_rate_decays = [0.95, 0.98] #定义一些参数
     ###########################################################################
     #                           END OF YOUR CODE                              #
     ###########################################################################
@@ -460,7 +487,48 @@ def find_best_net(
     # automatically like we did on the previous exercises.                      #
     #############################################################################
     # Replace "pass" statement with your code
-    pass
+    X_train = data_dict["X_train"]  #写训练流程，懒得自己写了ovo
+    y_train = data_dict["y_train"]
+    X_val = data_dict["X_val"]
+    y_val = data_dict["y_val"]
+    input_size = X_train.shape[1]
+    num_classes = int(torch.max(y_train).item()) + 1
+
+    learning_rates, hidden_sizes, regularization_strengths, learning_rate_decays = (
+        get_param_set_fn()
+    )
+
+    for lr in learning_rates:
+        for hs in hidden_sizes:
+            for reg in regularization_strengths:
+                for decay in learning_rate_decays:
+                    net = TwoLayerNet(
+                        input_size,
+                        hs,
+                        num_classes,
+                        dtype=X_train.dtype,
+                        device=X_train.device,
+                    )
+                    stat = net.train(
+                        X_train,
+                        y_train,
+                        X_val,
+                        y_val,
+                        num_iters=2000,
+                        batch_size=200,
+                        learning_rate=lr,
+                        learning_rate_decay=decay,
+                        reg=reg,
+                        verbose=False,
+                    )
+                    val_acc = (net.predict(X_val) == y_val).double().mean().item()
+                    print(
+                        f"lr={lr:.1e}, hs={hs}, reg={reg:.1e}, decay={decay} -> val_acc={val_acc:.4f}"
+                    )
+                    if val_acc > best_val_acc:
+                        best_val_acc = val_acc
+                        best_net = net
+                        best_stat = stat
     #############################################################################
     #                               END OF YOUR CODE                            #
     #############################################################################
