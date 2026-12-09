@@ -51,7 +51,27 @@ class Conv(object):
         # You are NOT allowed to use anything in torch.nn in other places. #
         ####################################################################
         # Replace "pass" statement with your code
-        pass
+        N, C, H, W = x.shape
+        F, C, HH, WW = w.shape
+        pad = conv_param.pad
+        stride = conv_param.stride
+        
+        H_out = 1 + (H + 2 * pad - HH) / stride
+        W_out = 1 + (W + 2 * pad - WW) / stride
+        
+        x_pad = torch.nn.functional.pad(x, (pad, pad, pad, pad)) # 补零，这里直接用现成的函数了
+        
+        out = torch.zeros(N, F, H_out, W_out, detype = x.dtype)
+        
+        for n in range(N):
+            for f in range(F):
+                for i in range(H_out):
+                    for j in range(W_out): #这里不能叫hw了，会重名
+                        #unfilted = x[n][:][stride * i:stride * i + HH][stride * j:stride * j + WW] 切片错了，有点rz
+                        unfilted = x_pad[n, :, i*stride : i*stride + HH, j*stride : j*stride + WW]
+                        conv_core = w[f]
+                        filted = unfilted * conv_core
+                        out[n][f][i][j] = torch.sum(filted)
         #####################################################################
         #                          END OF YOUR CODE                         #
         #####################################################################
