@@ -162,10 +162,11 @@ def compute_distances_no_loops(x_train: torch.Tensor, x_test: torch.Tensor):
     #       and a matrix multiply.                                           #
     ##########################################################################
     # Replace "pass" statement with your code
-    x_train = x_train.unsqueeze(1)
-    x_test = x_test.unsqueeze(0)
-    dists = torch.sum(torch.pow(x_train - x_test,2).flatten(2),dim = 2)
     
+    x_test_unsqueezed = x_test.unsqueeze(dim = 0) # 展开张量为后面的广播求差准备
+    x_train_unsqueezed = x_train.unsqueeze(dim = 1)
+    
+    dists = torch.sum(((x_train_unsqueezed - x_test_unsqueezed) ** 2).flatten(2), dim = 2)
     ##########################################################################
     #                           END OF YOUR CODE                             #
     ##########################################################################
