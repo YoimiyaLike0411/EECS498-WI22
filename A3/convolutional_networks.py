@@ -96,7 +96,34 @@ class Conv(object):
         # TODO: Implement the convolutional backward pass.            #
         ###############################################################
         # Replace "pass" statement with your code
-        pass
+        x, w, b, conv_param = cache
+        N, C, H, W = x.shape
+        F, _, HH, WW = w.shape
+        stride = conv_param["stride"]
+        pad = conv_param["pad"]
+        _, _, H_out, W_out = dout.shape
+
+        x_pad = torch.nn.functional.pad(x, (pad, pad, pad, pad))
+        dx_pad = torch.zeros_like(x_pad)
+        dw = torch.zeros_like(w)
+        db = torch.zeros_like(b)
+
+        for n in range(N):
+            for f in range(F):
+                for i in range(H_out):
+                    h_start = i * stride
+                    for j in range(W_out):
+                        w_start = j * stride
+                        window = x_pad[n, :, h_start : h_start + HH, w_start : w_start + WW]
+                        g = dout[n, f, i, j]
+
+                        db[f] += g
+                        dw[f] += window * g
+                        dx_pad[n, :, h_start : h_start + HH, w_start : w_start + WW] += w[f] * g
+
+        dx = dx_pad[:, :, pad : pad + H, pad : pad + W]
+        #我大概看懂了，没有自己写，没看到详细的教学
+                    
         ###############################################################
         #                       END OF YOUR CODE                      #
         ###############################################################
@@ -129,7 +156,18 @@ class MaxPool(object):
         # TODO: Implement the max-pooling forward pass                     #
         ####################################################################
         # Replace "pass" statement with your code
-        pass
+        N, C, H, W = x.shape()
+        pool_height = pool_param[pool_height]
+        pool_width = pool_param[pool_width]
+        stride = pool_param[stride]
+        
+        H_out = (H - pool_height) / stride
+        W_out = (W - pool_width) / stride
+        for n in range(N):
+            for c in range(C):
+                for h in range(H_out):
+                    for w in range(W_out):
+                        window = x[n][c][h]
         ####################################################################
         #                         END OF YOUR CODE                         #
         ####################################################################
